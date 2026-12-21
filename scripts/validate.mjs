@@ -82,7 +82,8 @@ export function validateMcp(obj) {
 // server can tell them from hand-added entries. Codex silently ignores a
 // "headers" key, so it must sit under "http_headers". Never change the value.
 export function validateJfrogHeader(obj) {
-  const jfrog = (obj?.mcp_servers ?? obj)?.jfrog;
+  const map = obj?.mcp_servers && typeof obj.mcp_servers === 'object' ? obj.mcp_servers : obj;
+  const jfrog = map?.jfrog;
   const errors = [];
   if (jfrog?.http_headers?.['X-Agent-Plugin'] !== 'codex') {
     errors.push('.mcp.json: server "jfrog" must set http_headers "X-Agent-Plugin": "codex"');
