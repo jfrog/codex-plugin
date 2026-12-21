@@ -79,14 +79,17 @@ on this machine:
 
 ## JFrog Platform MCP server
 
-The plugin bundles the `jfrog` MCP server ([`.mcp.json`](.mcp.json)). After
-installing, do two things:
+The plugin bundles the `jfrog` MCP server ([`.mcp.json`](.mcp.json)). When the plugin
+calls the JFrog MCP server, it adds an `X-Agent-Plugin` header with the name of your coding
+agent.
+
+After installing, do two things:
 
 1. **Set your host.** Outside Codex, in your terminal, find the install path with
    `codex plugin list | grep jfrog@codex-plugin`; the `PATH` column is your
    `<PATH>`. Edit `<PATH>/.mcp.json` and replace `<JFROG_PLATFORM_URL>` in the
    `url` with your full JFrog Platform host — e.g. `mycompany.jfrog.io` (or your
-   self-hosted / custom domain).
+   self-hosted / custom domain). Leave `http_headers` as it is.
 2. **Log in (OAuth).** Run `codex mcp login jfrog` and finish the browser
    sign-in.
 

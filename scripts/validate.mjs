@@ -78,6 +78,21 @@ export function validateMcp(obj) {
   return errors;
 }
 
+// The jfrog server marks its calls with one fixed header, so the JFrog MCP
+// server can tell them from hand-added entries. Codex silently ignores a
+// "headers" key, so it must sit under "http_headers". Never change the value.
+export function validateJfrogHeader(obj) {
+  const jfrog = (obj?.mcp_servers ?? obj)?.jfrog;
+  const errors = [];
+  if (jfrog?.http_headers?.['X-Agent-Plugin'] !== 'codex') {
+    errors.push('.mcp.json: server "jfrog" must set http_headers "X-Agent-Plugin": "codex"');
+  }
+  if (jfrog?.headers != null) {
+    errors.push('.mcp.json: server "jfrog" must not set "headers" (Codex ignores it; use "http_headers")');
+  }
+  return errors;
+}
+
 export function validateMarketplace(obj) {
   const errors = [];
   if (!obj?.name) errors.push('marketplace.json: missing "name"');
@@ -112,7 +127,8 @@ function main() {
     if (!existsSync(mcpPath)) {
       errors.push('.mcp.json: referenced by plugin.json but not found');
     } else {
-      errors.push(...validateMcp(JSON.parse(readFileSync(mcpPath, 'utf8'))));
+      const mcp = JSON.parse(readFileSync(mcpPath, 'utf8'));
+      errors.push(...validateMcp(mcp), ...validateJfrogHeader(mcp));
     }
   }
   errors.push(...validateMarketplace(JSON.parse(readFileSync(join(root, '.agents/plugins/marketplace.json'), 'utf8'))));
