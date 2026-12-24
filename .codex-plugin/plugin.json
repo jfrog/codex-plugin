@@ -41,7 +41,7 @@
     "websiteURL": "https://jfrog.com",
     "supportURL": "https://jfrog.com/support/",
     "privacyPolicyURL": "https://jfrog.com/privacy-notice/",
-    "termsOfServiceURL": "https://jfrog.com/terms-of-use/",
+    "termsOfServiceURL": "https://jfrog.com/terms-and-conditions/",
     "defaultPrompt": [
       "Set up the JFrog plugin and check that everything works",
       "Check whether a package version is safe to use before I install it",
