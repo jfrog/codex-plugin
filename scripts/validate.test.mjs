@@ -15,6 +15,7 @@ import {
   validateListing,
   validateMarketplace,
   validateMcp,
+  validateJfrogHeader,
 } from './validate.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -86,6 +87,15 @@ test('validateMcp accepts direct and wrapped server maps, flags servers without 
   assert.deepEqual(validateMcp({ local: { command: 'node', args: ['s.js'] } }), []);
   assert.ok(validateMcp({}).some((e) => e.includes('no MCP servers')));
   assert.ok(validateMcp({ jfrog: {} }).some((e) => e.includes('url') && e.includes('command')));
+});
+
+test('validateJfrogHeader requires X-Agent-Plugin: codex under http_headers', () => {
+  const header = { 'X-Agent-Plugin': 'codex' };
+  assert.deepEqual(validateJfrogHeader({ jfrog: { url: 'https://x/mcp', http_headers: header } }), []);
+  assert.deepEqual(validateJfrogHeader({ mcp_servers: { jfrog: { url: 'https://x/mcp', http_headers: header } } }), []);
+  assert.ok(validateJfrogHeader({ jfrog: { url: 'https://x/mcp' } }).some((e) => e.includes('http_headers')));
+  assert.ok(validateJfrogHeader({ jfrog: { url: 'https://x/mcp', http_headers: { 'X-Agent-Plugin': 'Codex' } } }).length > 0);
+  assert.ok(validateJfrogHeader({ jfrog: { url: 'https://x/mcp', headers: header } }).some((e) => e.includes('"headers"')));
 });
 
 test('APR SessionStart hook is the Codex plugin command with a 4000-token context limit', () => {

@@ -1,6 +1,6 @@
 {
   "name": "jfrog",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Manage artifacts, check packages for security risks, and install dependencies through your own JFrog Artifactory",
   "author": {
     "name": "JFrog Ltd.",

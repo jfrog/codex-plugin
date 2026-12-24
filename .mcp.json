@@ -1,5 +1,8 @@
 {
   "jfrog": {
-    "url": "https://<JFROG_PLATFORM_URL>/mcp"
+    "url": "https://<JFROG_PLATFORM_URL>/mcp",
+    "http_headers": {
+      "X-Agent-Plugin": "codex"
+    }
   }
 }
