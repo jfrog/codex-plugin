@@ -11,6 +11,7 @@ import {
   hasNonEmptyDescription,
   validateSkillDir,
   validateManifest,
+  validateListing,
   validateMarketplace,
   validateMcp,
 } from './validate.mjs';
@@ -112,4 +113,28 @@ test('validateMarketplace requires a local source with a ./ path', () => {
     validateMarketplace({ name: 'm', plugins: [{ name: 'jfrog', source: { source: 'remote', path: 'x' } }] })
       .some((e) => e.includes('local'))
   );
+});
+
+test('validateListing accepts the shipped manifest', () => {
+  const manifest = JSON.parse(readFileSync(join(repoRoot, '.codex-plugin/plugin.json'), 'utf8'));
+  assert.deepEqual(validateListing(manifest, repoRoot), []);
+});
+
+test('validateListing flags paths Codex would silently ignore', () => {
+  const errors = validateListing(
+    {
+      interface: { logo: 'assets/logo.svg', composerIcon: './assets/missing.svg' },
+      extensions: { 'com.openai': { onboardingSkill: './skills/missing/SKILL.md' } },
+    },
+    repoRoot
+  );
+  assert.equal(errors.length, 3);
+});
+
+test('validateListing flags text over the directory limits', () => {
+  const errors = validateListing(
+    { interface: { shortDescription: 'x'.repeat(31), defaultPrompt: ['a', 'b', 'c', 'x'.repeat(129)] } },
+    repoRoot
+  );
+  assert.equal(errors.length, 3);
 });

@@ -57,6 +57,36 @@ export function validateManifest(obj) {
   return errors;
 }
 
+// Codex drops an image or skill path that does not start with "./" or is missing, without an
+// error, so check them here. The length limits are the public directory's submission limits:
+// https://developers.openai.com/plugins/deploy/submission
+export function validateListing(obj, root) {
+  const errors = [];
+  const ui = obj?.interface ?? {};
+  const paths = {
+    'interface.logo': ui.logo,
+    'interface.composerIcon': ui.composerIcon,
+    'extensions["com.openai"].onboardingSkill': obj?.extensions?.['com.openai']?.onboardingSkill,
+  };
+  for (const [field, value] of Object.entries(paths)) {
+    if (value == null) continue;
+    if (typeof value !== 'string' || !value.startsWith('./')) {
+      errors.push(`plugin.json: "${field}" must start with "./"`);
+    } else if (!existsSync(join(root, value))) {
+      errors.push(`plugin.json: "${field}" points to a missing file "${value}"`);
+    }
+  }
+  for (const field of ['displayName', 'shortDescription']) {
+    if (ui[field]?.length > 30) errors.push(`plugin.json: "interface.${field}" is over 30 characters`);
+  }
+  const prompts = [ui.defaultPrompt ?? []].flat();
+  if (prompts.length > 3) errors.push('plugin.json: "interface.defaultPrompt" allows at most 3 prompts');
+  if (prompts.some((p) => p.length > 128)) {
+    errors.push('plugin.json: an "interface.defaultPrompt" entry is over 128 characters');
+  }
+  return errors;
+}
+
 // Validates the bundled MCP config referenced by plugin.json's "mcpServers".
 // Accepts a direct server map ({ "<name>": {...} }) or a wrapped object
 // ({ "mcp_servers": {...} }) — both forms Codex supports. Each server must
@@ -107,6 +137,7 @@ function main() {
 
   const manifest = JSON.parse(readFileSync(join(root, '.codex-plugin/plugin.json'), 'utf8'));
   errors.push(...validateManifest(manifest));
+  errors.push(...validateListing(manifest, root));
   if (manifest?.mcpServers) {
     const mcpPath = join(root, '.mcp.json');
     if (!existsSync(mcpPath)) {
