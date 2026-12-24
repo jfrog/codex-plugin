@@ -3,8 +3,8 @@
   "version": "0.1.31",
   "description": "Manage artifacts, check packages for security risks, and install dependencies through your own JFrog Artifactory",
   "author": {
-    "name": "JFrog",
-    "email": "michaelto@jfrog.com",
+    "name": "JFrog Ltd.",
+    "email": "devrel@jfrog.com",
     "url": "https://jfrog.com"
   },
   "homepage": "https://jfrog.com",
@@ -31,7 +31,7 @@
     "displayName": "JFrog Platform",
     "shortDescription": "Artifacts and package security",
     "longDescription": "Work with your JFrog Platform from Codex. Find and manage artifacts, repositories and builds in Artifactory, check whether a package version is safe and allowed before you use it, and set up npm, pip, Maven, Go and other package managers to install through your own Artifactory.\n\nBefore you start: ask your JFrog Platform admin to enable the JFrog MCP Server, install Node.js 20 or later and the JFrog CLI, and add your JFrog Platform with `jf config add`. Then run the jfrog-init skill to check the setup.",
-    "developerName": "JFrog",
+    "developerName": "JFrog Ltd.",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",
