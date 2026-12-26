@@ -1,7 +1,8 @@
 // (c) JFrog Ltd. (2026)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,7 @@ import {
   hasNonEmptyDescription,
   validateSkillDir,
   validateManifest,
+  validateListing,
   validateMarketplace,
   validateMcp,
   validateJfrogHeader,
@@ -122,4 +124,55 @@ test('validateMarketplace requires a local source with a ./ path', () => {
     validateMarketplace({ name: 'm', plugins: [{ name: 'jfrog', source: { source: 'remote', path: 'x' } }] })
       .some((e) => e.includes('local'))
   );
+});
+
+test('validateListing accepts the shipped manifest', () => {
+  const manifest = JSON.parse(readFileSync(join(repoRoot, '.codex-plugin/plugin.json'), 'utf8'));
+  assert.deepEqual(validateListing(manifest, repoRoot), []);
+});
+
+test('validateListing flags paths Codex would silently ignore', () => {
+  const errors = validateListing(
+    {
+      interface: { logo: 'assets/logo.svg', composerIcon: './assets/missing.svg' },
+      extensions: { 'com.openai': { onboardingSkill: './skills/missing/SKILL.md' } },
+    },
+    repoRoot
+  );
+  assert.deepEqual(errors, [
+    'plugin.json: "interface.logo" must start with "./"',
+    'plugin.json: "interface.composerIcon" points to a missing file "./assets/missing.svg"',
+    'plugin.json: "extensions["com.openai"].onboardingSkill" points to a missing file "./skills/missing/SKILL.md"',
+  ]);
+});
+
+test('validateListing flags text over the directory limits', () => {
+  const listing = (length, prompts) => ({
+    interface: {
+      displayName: 'x'.repeat(length),
+      shortDescription: 'x'.repeat(length),
+      defaultPrompt: prompts,
+    },
+  });
+  assert.deepEqual(validateListing(listing(30, ['a', 'b', 'x'.repeat(128)]), repoRoot), []);
+  assert.deepEqual(validateListing(listing(31, ['a', 'b', 'c', 'x'.repeat(129)]), repoRoot), [
+    'plugin.json: "interface.displayName" is over 30 characters',
+    'plugin.json: "interface.shortDescription" is over 30 characters',
+    'plugin.json: "interface.defaultPrompt" allows at most 3 prompts',
+    'plugin.json: an "interface.defaultPrompt" entry is over 128 characters',
+  ]);
+});
+
+test('the validator fails when the logo file is missing', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'codex-plugin-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const name of ['.agents', '.codex-plugin', '.mcp.json', 'skills']) {
+    cpSync(join(repoRoot, name), join(dir, name), { recursive: true });
+  }
+  const { status, stderr } = spawnSync(process.execPath, [join(repoRoot, 'scripts/validate.mjs')], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  const missing = (field) => ` - plugin.json: "interface.${field}" points to a missing file "./assets/logo.svg"\n`;
+  assert.deepEqual({ status, stderr }, { status: 1, stderr: `VALIDATION FAILED:\n${missing('logo')}${missing('composerIcon')}` });
 });

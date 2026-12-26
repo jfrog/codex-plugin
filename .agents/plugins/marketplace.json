@@ -5,7 +5,7 @@
     {
       "name": "jfrog",
       "source": { "source": "local", "path": "./" },
-      "category": "DevOps"
+      "category": "Developer Tools"
     }
   ]
 }
